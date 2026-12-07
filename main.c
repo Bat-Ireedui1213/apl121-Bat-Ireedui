@@ -104,3 +104,36 @@ int main(void) {
 
     return 0;
 }
+b2/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+#define MAX 100
+#define DAYS 3
+#define FILE_PATH "data/families.txt"
+#define BUUZ_PER_GUEST 8
+#define MEAT_G_PER_BUUZ 25
+#define FLOUR_G_PER_BUUZ 15
+
+typedef struct {
+    int id;
+    char name[50];
+    char address[80];
+    int day;     
+    int guests;
+} Family;
+
+int read_line(const char *prompt, char *buf, int size) {
+    char *nl;
+    int c;
+    printf("%s", prompt);
+    if (!fgets(buf, size, stdin)) { buf[0] = '\0'; return 0; }
+    nl = strchr(buf, '\n');
+    if (nl) *nl = '\0';
+    else while ((c = getchar()) != '\n' && c != EOF) ;  
+    return 1;
+}
