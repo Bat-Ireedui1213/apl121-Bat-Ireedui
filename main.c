@@ -137,3 +137,71 @@ int read_line(const char *prompt, char *buf, int size) {
     else while ((c = getchar()) != '\n' && c != EOF) ;  
     return 1;
 }
+int read_int(const char *prompt, int min, int max) {
+    char buf[32], *end;
+    long v;
+    while (1) {
+        if (!read_line(prompt, buf, sizeof buf)) return min;  /* EOF */
+        v = strtol(buf, &end, 10);
+        if (end != buf && *end == '\0' && v >= min && v <= max) return (int)v;
+        printf("Алдаа: %d-%d хоорондох бүхэл тоо оруулна уу.\n", min, max);
+    }
+}
+
+void read_text(const char *prompt, char *buf, int size) {
+    while (1) {
+        if (!read_line(prompt, buf, size)) { strcpy(buf, "-"); return; }
+        if (strlen(buf) > 0 && strchr(buf, '|') == NULL) return;
+        printf("Алдаа: хоосон байж болохгүй, '|' тэмдэг хэрэглэж болохгүй.\n");
+    }
+}
+
+/* ---------- Файл ---------- */
+int load_data(Family f[]) {
+    FILE *fp = fopen(FILE_PATH, "r");
+    Family t;
+    int n = 0;
+    if (!fp) return 0;
+    while (n < MAX && fscanf(fp, " %d|%49[^|]|%79[^|]|%d|%d",
+           &t.id, t.name, t.address, &t.day, &t.guests) == 5) {
+        if (t.day >= 1 && t.day <= DAYS && t.guests >= 1) f[n++] = t;
+    }
+    fclose(fp);
+    return n;
+}
+
+void save_data(const Family f[], int n) {
+    int i;
+    FILE *fp = fopen(FILE_PATH, "w");
+    if (!fp) { printf("Алдаа: %s файлыг бичиж чадсангүй (data/ хавтас байгаа юу?).\n", FILE_PATH); return; }
+    for (i = 0; i < n; i++)
+        fprintf(fp, "%d|%s|%s|%d|%d\n", f[i].id, f[i].name, f[i].address, f[i].day, f[i].guests);
+    fclose(fp);
+    printf("%d айлыг хадгаллаа.\n", n);
+}
+
+/* ---------- Үндсэн үйлдлүүд ---------- */
+void add_family(Family f[], int *n) {
+    int i, maxid = 0;
+    Family *p;
+    if (*n >= MAX) { printf("Жагсаалт дүүрсэн (%d).\n", MAX); return; }
+    for (i = 0; i < *n; i++) if (f[i].id > maxid) maxid = f[i].id;
+    p = &f[*n];
+    p->id = maxid + 1;
+    read_text("Айлын нэр: ", p->name, sizeof p->name);
+    read_text("Хаяг: ", p->address, sizeof p->address);
+    p->day = read_int("Золгох өдөр (1-3, Шинийн хэддэх өдөр): ", 1, DAYS);
+    p->guests = read_int("Зочдын тоо (1-50): ", 1, 50);
+    (*n)++;
+    printf("Нэмэгдлээ. ID = %d\n", p->id);
+}
+
+void print_family(const Family *p) {
+    printf("#%d | %s | %s | Шинийн %d | %d хүн\n", p->id, p->name, p->address, p->day, p->guests);
+}
+
+void list_families(const Family f[], int n) {
+    int i;
+    if (n == 0) { printf("Жагсаалт хоосон байна.\n"); return; }
+    for (i = 0; i < n; i++) print_family(&f[i]);
+}
